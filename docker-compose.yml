@@ -1,0 +1,32 @@
+# Desarrollo local con Docker (opcional; en local sin Docker basta `npm run dev`).
+# Uso:  docker compose up --build
+#   Web -> http://localhost:5173   API -> http://localhost:4000
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      PORT: "4000"
+      HOST: "0.0.0.0"
+      DATABASE_PATH: /repo/apps/api/data/mission.db
+    ports:
+      - "4000:4000"
+    volumes:
+      - mission-data:/repo/apps/api/data
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Vite proxifica /api y /ws al servicio `api` dentro de la red de compose.
+      API_PROXY_TARGET: http://api:4000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  mission-data:
