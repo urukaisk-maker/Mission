@@ -1,0 +1,18 @@
+{
+  "name": "agent-mission-control",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "build:shared": "npm --workspace @mission/shared run build",
+    "build": "npm run build:shared && npm --workspace @mission/web run build",
+    "dev": "npm run build:shared && concurrently -k -n api,web -c cyan,magenta \"npm --workspace @mission/api run dev\" \"npm --workspace @mission/web run dev\"",
+    "dev:api": "npm run build:shared && npm --workspace @mission/api run dev",
+    "dev:web": "npm run build:shared && npm --workspace @mission/web run dev",
+    "test": "npm run build:shared && npm --workspace @mission/api run test",
+    "seed": "npm run build:shared && npm --workspace @mission/api run seed"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" }
+}
