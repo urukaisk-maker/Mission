@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AppConfig } from "./config.js";
 import { openDatabase } from "./db/client.js";
 import { Repository } from "./persistence/repository.js";
+import { tokenAuthorized } from "./auth.js";
 import { createProvider } from "./providers/openrouter.js";
 import type { AgentProvider } from "./providers/types.js";
 import { Engine } from "./runner/engine.js";
@@ -26,13 +27,13 @@ export function createApp(config: AppConfig): CreatedApp {
 
   const provider = createProvider(config);
   const bus = new EventBus();
-  const engine = new Engine(repo, bus, provider);
+  const engine = new Engine(repo, bus, provider, { approvalTtlMinutes: config.approvalTtlMinutes });
   // Reinicio del proceso: reanuda lo que quedo en curso o en espera HITL.
   engine.recoverOnStart();
 
   const app = createHttpApp({ config, repo, engine, provider });
   const server = createServer(app);
-  bus.attach(server, repo);
+  bus.attach(server, repo, (token) => tokenAuthorized(config, token));
 
   const close = async (): Promise<void> => {
     engine.stop();

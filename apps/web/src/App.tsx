@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Crosshair, Pause, Play, Rocket, RotateCcw, Square, Wallet, X,
+  Crosshair, KeyRound, LogOut, Pause, Play, Rocket, RotateCcw, Square, Wallet, X,
 } from "lucide-react";
 import type {
-  Agent, Approval, AuditEvent, Mission, MissionDetail, Scenario, ServerEvent, Stats,
+  Agent, Approval, AuditEvent, AuthMe, Mission, MissionDetail, Scenario, ServerEvent, Stats,
 } from "@mission/shared";
-import { api } from "./api.js";
+import { api, storedToken, TOKEN_KEY } from "./api.js";
 import { useMissionSocket, type WsStatus } from "./ws.js";
 import { AgentPanel } from "./components/AgentPanel.js";
 import { ApprovalsPanel } from "./components/ApprovalsPanel.js";
@@ -35,6 +35,9 @@ export default function App() {
   const [logs, setLogs] = useState<AuditEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [authMe, setAuthMe] = useState<AuthMe | null>(null);
+  const [hasToken, setHasToken] = useState<boolean>(() => storedToken() !== null);
+  const canWrite = !authMe?.enabled || authMe.role === "operator";
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
@@ -70,6 +73,15 @@ export default function App() {
 
   const refreshStats = useCallback(async () => {
     setStats(await api.stats());
+  }, []);
+
+  const loadAuth = useCallback(async () => {
+    try {
+      setAuthMe(await api.me());
+    } catch {
+      // 401 (sin token con AUTH_ENABLED) o API caida: tratamos como sin acceso.
+      setAuthMe({ enabled: true, role: "anonymous" });
+    }
   }, []);
 
   const refreshDetail = useCallback(async (id: string) => {
@@ -150,6 +162,7 @@ export default function App() {
   /* ---------------- carga inicial ---------------- */
 
   useEffect(() => {
+    void loadAuth();
     void (async () => {
       try {
         await Promise.all([refreshAgents(), refreshMissions(), refreshApprovals(), refreshStats()]);
@@ -157,7 +170,7 @@ export default function App() {
         showError(err);
       }
     })();
-  }, [refreshAgents, refreshApprovals, refreshMissions, refreshStats]);
+  }, [loadAuth, refreshAgents, refreshApprovals, refreshMissions, refreshStats]);
 
   // Fallback por polling solo si el WS no esta vivo (p. ej. proxy sin upgrade).
   useEffect(() => {
@@ -249,6 +262,19 @@ export default function App() {
     return !q || m.title.toLowerCase().includes(q) || m.objective.toLowerCase().includes(q);
   });
 
+  const saveToken = (): void => {
+    const token = window.prompt("Pega tu token de operador o de auditor:");
+    if (token && token.trim()) {
+      window.localStorage.setItem(TOKEN_KEY, token.trim());
+      window.location.reload();
+    }
+  };
+
+  const clearToken = (): void => {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.location.reload();
+  };
+
   const terminal = detail ? ["COMPLETED", "FAILED", "CANCELLED"].includes(detail.status) : true;
   const visibleLogs = selectedMissionId
     ? logs.filter((e) => e.missionId === selectedMissionId || e.missionId === null)
@@ -272,6 +298,18 @@ export default function App() {
           <span className={`chip ${pendingApprovals.length ? "chip-warn" : ""}`}>
             aprobaciones: <strong>{pendingApprovals.length}</strong>
           </span>
+          {authMe?.enabled && authMe.role === "auditor" && (
+            <span className="chip role-chip">auditor · solo lectura</span>
+          )}
+          {hasToken ? (
+            <button className="btn btn-ghost btn-sm" onClick={clearToken} title="Borrar el token guardado">
+              <LogOut size={13} /> Salir
+            </button>
+          ) : (
+            <button className="btn btn-ghost btn-sm" onClick={saveToken} title="Guardar token de acceso (operador/auditor)">
+              <KeyRound size={13} /> Acceso
+            </button>
+          )}
         </div>
       </header>
 
@@ -289,6 +327,7 @@ export default function App() {
             selectedAgentId={selectedAgentId}
             onSelect={setSelectedAgentId}
             busy={busy}
+            readOnly={!canWrite}
             onCreate={async (input) => {
               setBusy(true);
               try { const a = await api.createAgent(input); await refreshAgents(); setSelectedAgentId(a.id); }
@@ -348,7 +387,8 @@ export default function App() {
             <p className="muted small">{SCENARIOS.find((s) => s.id === scenario)?.hint}</p>
             <button
               className="btn btn-primary btn-block"
-              disabled={busy || !selectedAgentId || objective.trim().length < 3}
+              disabled={busy || !canWrite || !selectedAgentId || objective.trim().length < 3}
+              title={!canWrite ? "Tu rol es de solo lectura (auditor) o falta el token de operador" : undefined}
               onClick={() => void launch()}
             >
               <Play size={15} /> Lanzar mision
@@ -412,7 +452,7 @@ export default function App() {
                 <div className="mission-controls">
                   <button
                     className="btn btn-ghost"
-                    disabled={busy || !(detail.status === "RUNNING" || detail.status === "QUEUED")}
+                    disabled={busy || !canWrite || !(detail.status === "RUNNING" || detail.status === "QUEUED")}
                     title={detail.status === "WAITING_APPROVAL" ? "Esperando aprobación no se puede pausar: aprueba o cancela" : "Pausar misión"}
                     onClick={() => void runMissionAction("pause")}
                   >
@@ -420,14 +460,14 @@ export default function App() {
                   </button>
                   <button
                     className="btn btn-ghost"
-                    disabled={busy || detail.status !== "PAUSED"}
+                    disabled={busy || !canWrite || detail.status !== "PAUSED"}
                     onClick={() => void runMissionAction("resume")}
                   >
                     <RotateCcw size={15} /> Reanudar
                   </button>
                   <button
                     className="btn btn-reject"
-                    disabled={busy || terminal}
+                    disabled={busy || !canWrite || terminal}
                     onClick={() => { if (window.confirm("¿Cancelar (kill) esta mision?")) void runMissionAction("cancel"); }}
                   >
                     <Square size={15} /> Detener
@@ -458,6 +498,8 @@ export default function App() {
             missions={missions}
             onDecide={decide}
             onSelectMission={selectMission}
+            readOnly={!canWrite}
+            approvalTtlMinutes={stats?.approvalTtlMinutes ?? 0}
           />
           <TelemetryFeed
             events={visibleLogs}

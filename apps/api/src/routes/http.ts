@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { AgentInput, ApprovalDecisionInput, MissionInput } from "@mission/shared";
 import { z } from "zod";
+import { requireAuth } from "../auth.js";
 import type { AppConfig } from "../config.js";
 import type { AgentProvider } from "../providers/types.js";
 import type { Repository } from "../persistence/repository.js";
@@ -28,11 +29,20 @@ export function createHttpApp(deps: {
   const { config, repo, engine, provider } = deps;
   const app = express();
 
-  app.use(cors({ origin: config.corsOrigin === "*" ? "*" : config.corsOrigin.split(",").map((s) => s.trim()) }));
+  app.use(cors({
+    origin: config.corsOrigin === "*" ? "*" : config.corsOrigin.split(",").map((s) => s.trim()),
+    allowedHeaders: ["content-type", "authorization", "x-api-key", "x-user-name"],
+  }));
   app.use(express.json({ limit: "256kb" }));
+  // /health queda publica a proposito; todo /api exige token si AUTH_ENABLED=true.
+  app.use("/api", requireAuth(config));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", provider: provider.name, uptimeS: Math.round(process.uptime()) });
+  });
+
+  app.get("/api/auth/me", (req, res) => {
+    res.json({ enabled: config.authEnabled, role: req.authRole ?? "anonymous" });
   });
 
   /* ---------------- Agentes ---------------- */
@@ -146,12 +156,15 @@ export function createHttpApp(deps: {
       req.params.id!,
       input.decision,
       input.comment ?? null,
-      input.decidedBy ?? "operador",
+      input.decidedBy ?? req.userName ?? "operador",
     );
     res.json(approval);
   });
 
-  app.get("/api/stats", (_req, res) => res.json(repo.stats(provider.name)));
+  app.get("/api/stats", (_req, res) => res.json(repo.stats(provider.name, {
+    authEnabled: config.authEnabled,
+    approvalTtlMinutes: config.approvalTtlMinutes,
+  })));
 
   /* ---------------- Errores ---------------- */
 

@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "seed": "tsx src/seed.ts",
-    "test": "node --import tsx --test test/lifecycle.test.ts test/providers.test.ts test/recovery.test.ts test/openrouter.test.ts",
+    "test": "node --import tsx --test test/lifecycle.test.ts test/providers.test.ts test/recovery.test.ts test/openrouter.test.ts test/phase3.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

@@ -16,12 +16,22 @@ interface ClientState {
 export class EventBus {
   private clients = new Map<WebSocket, ClientState>();
 
-  attach(httpServer: Server, repo: Repository): WebSocketServer {
+  attach(
+    httpServer: Server,
+    repo: Repository,
+    authorize?: (token: string | null) => boolean,
+  ): WebSocketServer {
     const wss = new WebSocketServer({ noServer: true });
 
     httpServer.on("upgrade", (req, socket, head) => {
       const url = new URL(req.url ?? "/ws", "http://localhost");
       if (url.pathname !== "/ws") {
+        socket.destroy();
+        return;
+      }
+      // Los navegadores no pueden enviar cabeceras en WS: token por query (?token=).
+      if (authorize && !authorize(url.searchParams.get("token"))) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
         socket.destroy();
         return;
       }

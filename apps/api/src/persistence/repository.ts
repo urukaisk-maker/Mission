@@ -563,7 +563,7 @@ export class Repository {
       .run(num(row, "ti") + num(row, "tout"), num(row, "cost"), now(), missionId);
   }
 
-  stats(provider: string): Stats {
+  stats(provider: string, opts: { authEnabled: boolean; approvalTtlMinutes: number }): Stats {
     const missions = this.listMissions({ limit: 10000 });
     const byStatus = missions.reduce<Partial<Record<MissionStatus, number>>>((acc, m) => {
       acc[m.status] = (acc[m.status] ?? 0) + 1;
@@ -580,6 +580,8 @@ export class Repository {
       totalTokens: num(row, "tok"),
       totalCostUsd: num(row, "cost"),
       provider,
+      authEnabled: opts.authEnabled,
+      approvalTtlMinutes: opts.approvalTtlMinutes,
     };
   }
 }

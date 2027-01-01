@@ -165,6 +165,9 @@ auditoria completa de la mision seleccionada.
 | `DATABASE_PATH` | `./data/mission.db` | Ruta SQLite (`:memory:` en tests) |
 | `PROVIDER` | `mock` | `mock` \| `openrouter` |
 | `APPROVAL_COST_THRESHOLD_USD` | `0.05` | Umbral HITL por coste |
+| `APPROVAL_TTL_MINUTES` | `30` | Expiración de aprobaciones: sin decisión en ese tiempo, rechazo automático del sistema (`0` = sin expiración) |
+| `AUTH_ENABLED` | `false` | Exigir token en `/api` y `/ws` (401 sin token, 403 al escribir con rol auditor) |
+| `OPERATOR_TOKEN` / `AUDITOR_TOKEN` | — | `Bearer <token>` (o cabecera `x-api-key`); en WS via `?token=`. En la web: botón **Acceso** |
 | `MOCK_STEP_DELAY_MS` | `700` | Pausa simulada por paso (mock) |
 | `SEED_ON_START` | `true` | Sembrar agentes si la tabla esta vacia |
 | `CORS_ORIGIN` | `*` | Origenes CORS (coma-separados); en local no hace falta por el proxy de Vite |
@@ -175,11 +178,12 @@ auditoria completa de la mision seleccionada.
 ## Tests
 
 ```bash
-npm test   # 24 tests: ciclo feliz, pausa HITL + APPROVE, REJECT, fallo,
+npm test   # 28 tests: ciclo feliz, pausa HITL + APPROVE, REJECT, fallo,
            # cost_spike, pausa/reanudar, kill, CRUD+validacion,
            # auditoria/replay REST y WS, determinismo del mock, politica HITL,
-           # recuperacion tras reinicio (RUNNING/WAITING/PAUSED) y
-           # adaptador OpenRouter con fetch mockeado (parseo, filtros, fallbacks)
+           # recuperacion tras reinicio (RUNNING/WAITING/PAUSED),
+           # adaptador OpenRouter con fetch mockeado (parseo, filtros, fallbacks),
+           # autenticacion por roles (REST+WS) y expiracion de aprobaciones
 ```
 
 ## Estructura
@@ -203,8 +207,12 @@ packages/shared/src/      Tipos, schemas Zod, TOOL_DEFS y protocolo WS (unica fu
 
 ## Limites conocidos (MVP deliberados)
 
-- **Autenticacion/roles: ninguno.** *Operador* es un rol unico de UI; no
-  expongas la API a internet tal cual.
+- **Autenticacion basica opcional:** con `AUTH_ENABLED=true` hay roles
+  `OPERATOR_TOKEN` (todo) y `AUDITOR_TOKEN` (solo lectura, 403 al escribir),
+  tambien en WS (`?token=`). Es un token compartido sin sesiones/MFA ni
+  TLS-termination: suficiente para una LAN/VPN, no para internet tal cual.
+  Por defecto desactivada para desarrollo local. Las aprobaciones expiran
+  a los `APPROVAL_TTL_MINUTES` si nadie decide (rechazo del sistema).
 - **Pausa cooperativa:** pausar en `RUNNING` se aplica tras la herramienta
   en curso (su resultado se descarta y el paso vuelve a cola al reanudar).
   En `WAITING_APPROVAL` la pausa devuelve `409`.

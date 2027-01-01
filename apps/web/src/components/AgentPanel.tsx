@@ -25,6 +25,7 @@ export function AgentPanel(props: {
   onUpdate: (id: string, input: AgentInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   busy: boolean;
+  readOnly?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -61,6 +62,8 @@ export function AgentPanel(props: {
         <h2><Bot size={16} /> Agentes</h2>
         <button
           className="btn btn-ghost btn-sm"
+          disabled={props.readOnly}
+          title={props.readOnly ? "Tu rol es de solo lectura (auditor)" : undefined}
           onClick={() => { setShowForm((s) => !s); setEditingId(null); setForm(EMPTY); }}
         >
           {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? "Cerrar" : "Nuevo"}
@@ -80,11 +83,11 @@ export function AgentPanel(props: {
             </div>
             <RiskBadge risk={a.riskLevel} />
             <div className="agent-actions" onClick={(e) => e.stopPropagation()}>
-              <button className="icon-btn" title="Editar" onClick={() => startEdit(a)}><Pencil size={14} /></button>
+              <button className="icon-btn" title="Editar" disabled={props.readOnly} onClick={() => startEdit(a)}><Pencil size={14} /></button>
               <button
                 className="icon-btn danger"
                 title="Eliminar"
-                disabled={props.busy}
+                disabled={props.busy || props.readOnly}
                 onClick={() => { if (window.confirm(`¿Eliminar "${a.name}"?`)) void props.onDelete(a.id); }}
               >
                 <Trash2 size={14} />
@@ -124,7 +127,7 @@ export function AgentPanel(props: {
               {RISKS.map((r) => <option key={r} value={r}>{RISK_LABELS[r]}</option>)}
             </select>
           </label>
-          <button className="btn btn-primary" type="submit" disabled={props.busy || form.tools.length === 0}>
+          <button className="btn btn-primary" type="submit" disabled={props.busy || props.readOnly || form.tools.length === 0}>
             {editingId ? "Guardar cambios" : "Crear agente"}
           </button>
         </form>

@@ -136,6 +136,13 @@ export interface Stats {
   totalTokens: number;
   totalCostUsd: number;
   provider: string;
+  authEnabled: boolean;
+  approvalTtlMinutes: number;
+}
+
+export interface AuthMe {
+  enabled: boolean;
+  role: "operator" | "auditor" | "anonymous";
 }
 
 /* ------------------------------------------------------------------ */

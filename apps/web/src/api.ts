@@ -1,13 +1,22 @@
 import type {
-  Agent, AgentInput, Approval, ApprovalDecisionInput, AuditEvent, Mission,
+  Agent, AgentInput, Approval, ApprovalDecisionInput, AuditEvent, AuthMe, Mission,
   MissionDetail, MissionInput, Stats,
 } from "@mission/shared";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
+export const TOKEN_KEY = "mission-control-token";
+
+export function storedToken(): string | null {
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = storedToken();
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (token) headers.authorization = `Bearer ${token}`;
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "content-type": "application/json" },
+    headers,
     ...init,
   });
   if (res.status === 204) return undefined as T;
@@ -21,6 +30,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<{ status: string; provider: string }>("/health"),
+  me: () => request<AuthMe>("/api/auth/me"),
   listAgents: () => request<Agent[]>("/api/agents"),
   createAgent: (input: AgentInput) =>
     request<Agent>("/api/agents", { method: "POST", body: JSON.stringify(input) }),

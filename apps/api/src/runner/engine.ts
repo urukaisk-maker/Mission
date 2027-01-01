@@ -31,6 +31,7 @@ export class Engine {
     private readonly repo: Repository,
     private readonly bus: EventBus,
     private readonly provider: AgentProvider,
+    private readonly opts: { approvalTtlMinutes: number } = { approvalTtlMinutes: 0 },
   ) {}
 
   /* ---------------- emisiones ---------------- */
@@ -211,6 +212,22 @@ export class Engine {
       const mission = this.repo.getMission(missionId);
       if (!mission || mission.status === "CANCELLED") return "cancelled";
       const approval = this.repo.getApprovalForStep(stepId);
+      // Expiracion: sin decision en el TTL, rechazo automatico del sistema
+      // (misma via atomica que un REJECT manual: paso y mision FAILED).
+      if (
+        approval?.status === "PENDING"
+        && this.opts.approvalTtlMinutes > 0
+        && Date.now() - Date.parse(approval.createdAt) > this.opts.approvalTtlMinutes * 60_000
+      ) {
+        try {
+          this.decideApproval(
+            approval.id, "REJECT",
+            `Aprobación expirada tras ${this.opts.approvalTtlMinutes} min sin decisión`,
+            "sistema",
+          );
+        } catch { /* ya decidida por otra via: manda el estado persistido */ }
+        continue;
+      }
       if (approval?.status === "APPROVED") return "approved";
       if (approval?.status === "REJECTED") return "rejected";
     }

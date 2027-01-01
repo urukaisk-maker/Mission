@@ -35,6 +35,12 @@ export interface AppConfig {
   openrouterBaseUrl: string;
   openrouterApiKey: string;
   openrouterModel: string;
+  /** Si es true, /api y /ws exigen token Bearer (ver OPERATOR_TOKEN/AUDITOR_TOKEN). */
+  authEnabled: boolean;
+  operatorToken: string;
+  auditorToken: string;
+  /** Minutos maximos para decidir una aprobacion; 0 = sin expiracion. */
+  approvalTtlMinutes: number;
 }
 
 const EnvSchema = z.object({
@@ -52,11 +58,21 @@ const EnvSchema = z.object({
   OPENROUTER_BASE_URL: z.string().default("https://openrouter.ai/api/v1"),
   OPENROUTER_API_KEY: z.string().default(""),
   OPENROUTER_MODEL: z.string().default("openai/gpt-4o-mini"),
+  AUTH_ENABLED: z
+    .string()
+    .default("false")
+    .transform((v) => v === "true" || v === "1"),
+  OPERATOR_TOKEN: z.string().default(""),
+  AUDITOR_TOKEN: z.string().default(""),
+  APPROVAL_TTL_MINUTES: z.coerce.number().nonnegative().default(30),
 });
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (env === process.env) loadDotEnv();
   const e = EnvSchema.parse(env);
+  if (e.AUTH_ENABLED && !e.OPERATOR_TOKEN && !e.AUDITOR_TOKEN) {
+    throw new Error("AUTH_ENABLED=true requiere OPERATOR_TOKEN y/o AUDITOR_TOKEN (secrets en .env, nunca en codigo)");
+  }
   return {
     host: e.HOST,
     port: e.PORT,
@@ -69,6 +85,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     openrouterBaseUrl: e.OPENROUTER_BASE_URL,
     openrouterApiKey: e.OPENROUTER_API_KEY,
     openrouterModel: e.OPENROUTER_MODEL,
+    authEnabled: e.AUTH_ENABLED,
+    operatorToken: e.OPERATOR_TOKEN,
+    auditorToken: e.AUDITOR_TOKEN,
+    approvalTtlMinutes: e.APPROVAL_TTL_MINUTES,
   };
 }
 
@@ -85,6 +105,10 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     openrouterBaseUrl: "https://openrouter.ai/api/v1",
     openrouterApiKey: "",
     openrouterModel: "openai/gpt-4o-mini",
+    authEnabled: false,
+    operatorToken: "",
+    auditorToken: "",
+    approvalTtlMinutes: 30,
     ...overrides,
   };
 }

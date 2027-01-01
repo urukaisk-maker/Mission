@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Check, ShieldAlert, X } from "lucide-react";
 import type { Approval, Mission } from "@mission/shared";
-import { fmtUsd } from "./ui.js";
+import { fmtTime, fmtUsd } from "./ui.js";
 
 export function ApprovalsPanel(props: {
   approvals: Approval[];
   missions: Mission[];
   onDecide: (id: string, decision: "APPROVE" | "REJECT", comment: string) => Promise<void>;
   onSelectMission: (id: string) => void;
+  readOnly?: boolean;
+  approvalTtlMinutes?: number;
 }) {
   const [comments, setComments] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -48,6 +50,11 @@ export function ApprovalsPanel(props: {
               <span>Coste est.: <strong>{fmtUsd(a.estimatedCostUsd)}</strong></span>
             </div>
             <p className="approval-reason">{a.reason}</p>
+            {(props.approvalTtlMinutes ?? 0) > 0 && (
+              <p className="muted small approval-expiry">
+                Expira a las {fmtTime(new Date(Date.parse(a.createdAt) + (props.approvalTtlMinutes ?? 0) * 60_000).toISOString())} sin decisión.
+              </p>
+            )}
             <input
               className="approval-comment"
               placeholder="Comentario (obligatorio recomendado al rechazar)..."
@@ -57,14 +64,14 @@ export function ApprovalsPanel(props: {
             <div className="approval-actions">
               <button
                 className="btn btn-approve"
-                disabled={busyId === a.id}
+                disabled={busyId === a.id || props.readOnly}
                 onClick={() => void decide(a, "APPROVE")}
               >
                 <Check size={15} /> APROBAR
               </button>
               <button
                 className="btn btn-reject"
-                disabled={busyId === a.id}
+                disabled={busyId === a.id || props.readOnly}
                 onClick={() => void decide(a, "REJECT")}
               >
                 <X size={15} /> RECHAZAR

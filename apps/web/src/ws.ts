@@ -10,6 +10,9 @@ function wsUrl(missionId: string | null, afterSeq: number): string {
   const url = new URL(base);
   if (missionId) url.searchParams.set("missionId", missionId);
   if (afterSeq > 0) url.searchParams.set("afterSeq", String(afterSeq));
+  // Con AUTH_ENABLED el WS se autentica por query (el navegador no manda cabeceras).
+  const token = window.localStorage.getItem("mission-control-token");
+  if (token) url.searchParams.set("token", token);
   return url.toString();
 }
 
