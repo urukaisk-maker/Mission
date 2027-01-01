@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { MissionDetail } from "@mission/shared";
-import { fmtUsd } from "./ui.js";
+import { fmtUsd, STEP_STATUS_LABELS } from "./ui.js";
 
 /** Grafo horizontal de la ejecucion: nodos = pasos, flechas = orden. */
 export function StepGraph({ mission }: { mission: MissionDetail }) {
@@ -12,16 +12,16 @@ export function StepGraph({ mission }: { mission: MissionDetail }) {
             <div className="graph-node-top">
               <span className="muted small">#{s.idx + 1}</span>
               <code>{s.tool}</code>
-              <span className={`graph-dot dot-${s.status.toLowerCase()}`} title={s.status} />
+              <span className={`graph-dot dot-${s.status.toLowerCase()}`} title={STEP_STATUS_LABELS[s.status]} />
             </div>
             <strong className="graph-title">{s.title}</strong>
             <div className="muted small">
               {s.tokensIn + s.tokensOut > 0
                 ? `${s.tokensIn + s.tokensOut} tok · ${fmtUsd(s.costUsd)}`
                 : `est. ${fmtUsd(s.estimatedCostUsd)}`}
-              {s.requiresApproval ? " · HITL" : ""}
+              {s.requiresApproval ? " · requiere aprobación" : ""}
             </div>
-            <div className="small">{s.status}</div>
+            <div className="small">{STEP_STATUS_LABELS[s.status]}</div>
           </article>
           {i < mission.steps.length - 1 && (
             <span className="graph-arrow" aria-hidden="true"><ArrowRight size={16} /></span>

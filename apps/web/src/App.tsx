@@ -11,13 +11,13 @@ import { AgentPanel } from "./components/AgentPanel.js";
 import { ApprovalsPanel } from "./components/ApprovalsPanel.js";
 import { TelemetryFeed } from "./components/TelemetryFeed.js";
 import { StepTimeline } from "./components/StepTimeline.js";
-import { MissionBadge, fmtUsd } from "./components/ui.js";
+import { MissionBadge, MISSION_STATUS_LABELS, RISK_LABELS, SCENARIO_LABELS, fmtUsd } from "./components/ui.js";
 
 const SCENARIOS: Array<{ id: Scenario; label: string; hint: string }> = [
-  { id: "happy", label: "Happy path", hint: "fetch_docs + calc_metric + draft_email, sin aprobaciones (agente no-HIGH)." },
-  { id: "high_approval", label: "Aprobacion HIGH", hint: "Incluye write_ticket (HIGH): la mision se pausa hasta APPROVE/REJECT." },
+  { id: "happy", label: "Camino feliz", hint: "fetch_docs + calc_metric + draft_email, sin aprobaciones (agente no-ALTO)." },
+  { id: "high_approval", label: "Aprobación de herramienta ALTA", hint: "Incluye write_ticket (riesgo ALTO): la misión se pausa hasta que apruebes o rechaces." },
   { id: "cost_spike", label: "Coste elevado", hint: "draft_email supera el umbral de coste y exige aprobacion." },
-  { id: "failure", label: "Fallo inyectado", hint: "calc_metric falla (mock determinista): la mision termina FAILED." },
+  { id: "failure", label: "Fallo inyectado", hint: "calc_metric falla (mock determinista): la misión termina FALLIDA." },
 ];
 
 const EXAMPLES: Array<{ label: string; objective: string; scenario: Scenario }> = [
@@ -267,7 +267,7 @@ export default function App() {
         <div className="topbar-stats">
           <span className={`ws-dot ${wsStatus}`} title="Estado del WebSocket" />
           <span className="small">{wsStatus === "live" ? "WS en vivo" : "WS reconectando…"}</span>
-          <span className="chip">provider: <strong>{stats?.provider ?? "mock"}</strong></span>
+          <span className="chip">proveedor: <strong>{stats?.provider ?? "mock"}</strong></span>
           <span className="chip"><Wallet size={13} /> {fmtUsd(stats?.totalCostUsd ?? 0)} · {stats?.totalTokens ?? 0} tok</span>
           <span className={`chip ${pendingApprovals.length ? "chip-warn" : ""}`}>
             aprobaciones: <strong>{pendingApprovals.length}</strong>
@@ -326,7 +326,7 @@ export default function App() {
               Agente
               <select value={selectedAgentId ?? ""} onChange={(e) => setSelectedAgentId(e.target.value || null)}>
                 {agents.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name} · {a.role} · riesgo {a.riskLevel}</option>
+                  <option key={a.id} value={a.id}>{a.name} · {a.role} · riesgo {RISK_LABELS[a.riskLevel]}</option>
                 ))}
               </select>
             </label>
@@ -365,8 +365,8 @@ export default function App() {
               />
               <select value={missionStatusFilter} onChange={(e) => setMissionStatusFilter(e.target.value)}>
                 <option value="">Todos los estados</option>
-                {["QUEUED", "RUNNING", "WAITING_APPROVAL", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"].map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                {(Object.keys(MISSION_STATUS_LABELS) as Array<keyof typeof MISSION_STATUS_LABELS>).map((s) => (
+                  <option key={s} value={s}>{MISSION_STATUS_LABELS[s]}</option>
                 ))}
               </select>
             </div>
@@ -382,7 +382,7 @@ export default function App() {
                     <MissionBadge status={m.status} />
                   </div>
                   <div className="muted small">
-                    {m.provider} · {m.totalTokens} tok · {fmtUsd(m.totalCostUsd)} · {m.scenario}
+                    {m.provider} · {m.totalTokens} tok · {fmtUsd(m.totalCostUsd)} · {SCENARIO_LABELS[m.scenario]}
                   </div>
                 </li>
               ))}
@@ -404,7 +404,7 @@ export default function App() {
                   </div>
                   <p className="muted objective">{detail.objective}</p>
                   <p className="muted small">
-                    escenario <strong>{detail.scenario}</strong> · provider <strong>{detail.provider}</strong> ·
+                    escenario <strong>{SCENARIO_LABELS[detail.scenario]}</strong> · proveedor <strong>{detail.provider}</strong> ·
                     tokens <strong>{detail.totalTokens}</strong> · coste <strong>{fmtUsd(detail.totalCostUsd)}</strong>
                     {detail.error ? <> · <span className="text-bad">{detail.error}</span></> : null}
                   </p>
@@ -413,7 +413,7 @@ export default function App() {
                   <button
                     className="btn btn-ghost"
                     disabled={busy || !(detail.status === "RUNNING" || detail.status === "QUEUED")}
-                    title={detail.status === "WAITING_APPROVAL" ? "En WAITING_APPROVAL no se puede pausar: aprueba o cancela" : "Pausar mision"}
+                    title={detail.status === "WAITING_APPROVAL" ? "Esperando aprobación no se puede pausar: aprueba o cancela" : "Pausar misión"}
                     onClick={() => void runMissionAction("pause")}
                   >
                     <Pause size={15} /> Pausar
@@ -430,7 +430,7 @@ export default function App() {
                     disabled={busy || terminal}
                     onClick={() => { if (window.confirm("¿Cancelar (kill) esta mision?")) void runMissionAction("cancel"); }}
                   >
-                    <Square size={15} /> Kill
+                    <Square size={15} /> Detener
                   </button>
                 </div>
               </div>

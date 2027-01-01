@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, ListTree, XCircle } from "lucide-react";
 import type { MissionDetail } from "@mission/shared";
-import { StepBadge, fmtUsd } from "./ui.js";
+import { RiskBadge, StepBadge, fmtUsd } from "./ui.js";
 import { StepGraph } from "./StepGraph.js";
 
 function stepIcon(status: MissionDetail["steps"][number]["status"]) {
@@ -45,8 +45,8 @@ export function StepTimeline({ mission }: { mission: MissionDetail }) {
             </div>
             <div className="step-meta">
               <code>{s.tool}</code>
-              <span className={`badge risk-${s.riskLevel.toLowerCase()}`}>{s.riskLevel}</span>
-              <span>tokens in/out: {s.tokensIn}/{s.tokensOut}</span>
+              <RiskBadge risk={s.riskLevel} />
+              <span>tokens entrada/salida: {s.tokensIn}/{s.tokensOut}</span>
               <span>coste: {fmtUsd(s.costUsd)} <span className="muted">(est. {fmtUsd(s.estimatedCostUsd)})</span></span>
               {s.latencyMs !== null && <span>latencia: {s.latencyMs} ms</span>}
               {s.requiresApproval && (

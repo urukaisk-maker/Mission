@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bot, Pencil, Plus, Trash2, X } from "lucide-react";
 import { TOOL_DEFS, type Agent, type AgentInput, type RiskLevel, type ToolId } from "@mission/shared";
-import { RiskBadge } from "./ui.js";
+import { RiskBadge, RISK_LABELS } from "./ui.js";
 
 const ALL_TOOLS = Object.keys(TOOL_DEFS) as ToolId[];
 const RISKS: RiskLevel[] = ["LOW", "MEDIUM", "HIGH"];
@@ -121,7 +121,7 @@ export function AgentPanel(props: {
           <label>
             Nivel de riesgo
             <select value={form.riskLevel} onChange={(e) => setForm({ ...form, riskLevel: e.target.value as RiskLevel })}>
-              {RISKS.map((r) => <option key={r} value={r}>{r}</option>)}
+              {RISKS.map((r) => <option key={r} value={r}>{RISK_LABELS[r]}</option>)}
             </select>
           </label>
           <button className="btn btn-primary" type="submit" disabled={props.busy || form.tools.length === 0}>

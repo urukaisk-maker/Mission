@@ -29,7 +29,7 @@ export function TelemetryFeed(props: {
         <h2><Activity size={16} /> Telemetria en vivo</h2>
         <div className="head-actions">
           <button className="btn btn-ghost btn-sm" onClick={props.onReplay} title="Re-solicitar historial completo al servidor">
-            <History size={14} /> Replay
+            <History size={14} /> Reproducir
           </button>
           <button
             className="btn btn-ghost btn-sm"

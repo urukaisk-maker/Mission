@@ -1,4 +1,33 @@
-import type { MissionStatus, RiskLevel, StepStatus } from "@mission/shared";
+import type { MissionStatus, RiskLevel, Scenario, StepStatus } from "@mission/shared";
+
+/** Etiquetas en espanol para la interfaz (los valores internos siguen siendo los codigos de la API). */
+export const MISSION_STATUS_LABELS: Record<MissionStatus, string> = {
+  QUEUED: "EN COLA",
+  RUNNING: "EN EJECUCIÓN",
+  WAITING_APPROVAL: "ESPERANDO APROBACIÓN",
+  PAUSED: "PAUSADA",
+  COMPLETED: "COMPLETADA",
+  FAILED: "FALLIDA",
+  CANCELLED: "CANCELADA",
+};
+
+export const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  ...MISSION_STATUS_LABELS,
+  SKIPPED: "OMITIDO",
+};
+
+export const RISK_LABELS: Record<RiskLevel, string> = {
+  LOW: "BAJO",
+  MEDIUM: "MEDIO",
+  HIGH: "ALTO",
+};
+
+export const SCENARIO_LABELS: Record<Scenario, string> = {
+  happy: "Camino feliz",
+  high_approval: "Aprobación de herramienta ALTA",
+  cost_spike: "Coste elevado",
+  failure: "Fallo inyectado",
+};
 
 export function fmtUsd(v: number): string {
   return `$${v.toFixed(4)}`;
@@ -20,7 +49,7 @@ const missionColors: Record<MissionStatus, string> = {
 };
 
 export function MissionBadge({ status }: { status: MissionStatus }) {
-  return <span className={`badge ${missionColors[status]}`}>{status}</span>;
+  return <span className={`badge ${missionColors[status]}`}>{MISSION_STATUS_LABELS[status]}</span>;
 }
 
 const stepColors: Record<StepStatus, string> = {
@@ -35,9 +64,9 @@ const stepColors: Record<StepStatus, string> = {
 };
 
 export function StepBadge({ status }: { status: StepStatus }) {
-  return <span className={`badge ${stepColors[status]}`}>{status}</span>;
+  return <span className={`badge ${stepColors[status]}`}>{STEP_STATUS_LABELS[status]}</span>;
 }
 
 export function RiskBadge({ risk }: { risk: RiskLevel }) {
-  return <span className={`badge risk-${risk.toLowerCase()}`}>{risk}</span>;
+  return <span className={`badge risk-${risk.toLowerCase()}`}>{RISK_LABELS[risk]}</span>;
 }

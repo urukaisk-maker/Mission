@@ -60,14 +60,14 @@ export function ApprovalsPanel(props: {
                 disabled={busyId === a.id}
                 onClick={() => void decide(a, "APPROVE")}
               >
-                <Check size={15} /> APPROVE
+                <Check size={15} /> APROBAR
               </button>
               <button
                 className="btn btn-reject"
                 disabled={busyId === a.id}
                 onClick={() => void decide(a, "REJECT")}
               >
-                <X size={15} /> REJECT
+                <X size={15} /> RECHAZAR
               </button>
             </div>
           </article>
